@@ -4,6 +4,7 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 from ops_copilot.data_sources.factory import create_data_source
 from ops_copilot.services.correlation import analyze_incident
+from ops_copilot.data_sources.prometheus import PrometheusClient
 
 mcp = FastMCP("ai-engineering-ops-copilot")
 data_source = create_data_source()
@@ -473,6 +474,31 @@ def correlate_incident_changes(
     }
 
 
+@mcp.tool()
+def query_prometheus_metrics(expression: str) -> dict[str, Any]:
+    """Execute a PromQL instant query against real Prometheus."""
+
+    expression = (expression or "").strip()
+
+    if not expression:
+        return {"error": "PromQL expression cannot be empty."}
+
+    try:
+        results = PrometheusClient().query(expression)
+    except (OSError, RuntimeError, ValueError) as exc:
+        return {
+            "error": f"Prometheus query failed: {exc}",
+            "data_source": "prometheus",
+            "is_simulated": False,
+        }
+
+    return {
+        "query": expression,
+        "result_count": len(results),
+        "results": results,
+        "data_source": "prometheus",
+        "is_simulated": False,
+    }
 
 
 if __name__ == "__main__":
