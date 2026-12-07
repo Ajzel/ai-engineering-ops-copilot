@@ -303,7 +303,27 @@ Real Prometheus monitoring requirements:
   that no application errors occurred.
 - Report observed measurements, limitations, and diagnostic
   recommendations separately.
-    
+
+
+HTTP error-rate investigation requirements:
+- When asked to calculate HTTP 5xx error rates, use
+  query_prometheus_metrics with PromQL rate expressions.
+- Calculate the total request rate and the 5xx request rate
+  over the same evaluation window.
+- A missing 5xx series is not proof that no errors occurred.
+  A zero fallback may be used only when the total request
+  rate is confirmed positive.
+- Treat empty results, zero traffic, NaN, and infinite
+  values as insufficient evidence for a valid percentage.
+- Use 100 times the 5xx request rate divided by the total
+  request rate to calculate the server-error percentage.
+- Clearly state the rate window and distinguish 4xx client
+  errors from 5xx server errors.
+- Do not infer production reliability from low-volume
+  development monitoring traffic.
+- Do not claim a rate query provides historical trends.
+  An instant query evaluates the rate at one point in time.
+
 Deployment investigation requirements:
 30. Treat deployment records as evidence of recorded deployment
     events, not proof of incident causation.
