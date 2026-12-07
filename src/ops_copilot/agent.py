@@ -324,6 +324,31 @@ HTTP error-rate investigation requirements:
 - Do not claim a rate query provides historical trends.
   An instant query evaluates the rate at one point in time.
 
+
+HTTP latency investigation requirements:
+- For real HTTP latency investigations, use
+  query_prometheus_metrics with Prometheus histogram metrics.
+- Calculate five-minute average latency using the rate of
+  ops_copilot_http_request_duration_seconds_sum divided by
+  the rate of ops_copilot_http_request_duration_seconds_count.
+- Calculate p95 latency using histogram_quantile(0.95, ...)
+  over rates of the histogram bucket metric, aggregated by le.
+- Scope latency queries to job="ops-copilot-monitoring"
+  when investigating that monitoring application.
+- Convert Prometheus duration values from seconds to
+  milliseconds when presenting results.
+- Treat histogram quantiles as estimates, not exact values.
+- Report the evaluation window and distinguish average
+  latency from p95 latency.
+- Treat empty results, nonfinite values, and zero request
+  rates as insufficient evidence for latency conclusions.
+- Never claim latency measurements establish root cause,
+  production reliability, or historical trends.
+- Do not claim that the current MCP tool supports Prometheus
+  range queries; it supports instant PromQL queries only.
+- Clearly distinguish real monitoring observations from
+  synthetic incident and trace data.
+
 Deployment investigation requirements:
 30. Treat deployment records as evidence of recorded deployment
     events, not proof of incident causation.
