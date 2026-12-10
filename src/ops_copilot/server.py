@@ -1,10 +1,15 @@
 ﻿import re
+import math
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 from ops_copilot.data_sources.factory import create_data_source
 from ops_copilot.services.correlation import analyze_incident
 from ops_copilot.data_sources.prometheus import PrometheusClient
+from ops_copilot.prometheus_anomaly import (
+    assess_prometheus_error_rate,
+    assess_prometheus_latency,
+)
 
 mcp = FastMCP("ai-engineering-ops-copilot")
 data_source = create_data_source()
@@ -500,6 +505,49 @@ def query_prometheus_metrics(expression: str) -> dict[str, Any]:
         "is_simulated": False,
     }
 
+
+@mcp.tool()
+def assess_application_anomalies(
+    error_threshold_percent: float = 5.0,
+    latency_threshold_ms: float = 100.0,
+) -> dict[str, Any]:
+    """Assess real HTTP error rates and p95 latency using Prometheus.
+
+    Thresholds are illustrative and must be configured for
+    the monitored application's actual requirements.
+    """
+
+    if (
+        not math.isfinite(error_threshold_percent)
+        or not 0 <= error_threshold_percent <= 100
+        or not math.isfinite(latency_threshold_ms)
+        or latency_threshold_ms <= 0
+    ):
+        return {
+            "error": "Invalid anomaly thresholds.",
+            "data_source": "prometheus",
+            "is_simulated": False,
+        }
+
+    error_assessment = assess_prometheus_error_rate(
+        threshold_percent=error_threshold_percent
+    )
+
+    latency_assessment = assess_prometheus_latency(
+        threshold_ms=latency_threshold_ms
+    )
+
+    return {
+        "error_rate_assessment": error_assessment,
+        "latency_assessment": latency_assessment,
+        "data_source": "prometheus",
+        "is_simulated": False,
+        "conclusion": (
+            "Threshold-based assessment of real monitoring metrics. "
+            "An elevated measurement does not establish incident "
+            "causation or production system health."
+        ),
+    }
 
 if __name__ == "__main__":
     mcp.run(transport="stdio")
