@@ -19,9 +19,10 @@ async def verify_anomaly_tool():
 
             tools = await session.list_tools()
             names = [tool.name for tool in tools.tools]
-
-            assert len(names) == 11
+            assert len(names) == 12
             assert "assess_application_anomalies" in names
+            assert "evaluate_application_alerts_tool" in names
+
 
             result = await session.call_tool(
                 "assess_application_anomalies",

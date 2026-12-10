@@ -5,6 +5,7 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 from ops_copilot.data_sources.factory import create_data_source
 from ops_copilot.services.correlation import analyze_incident
+from ops_copilot.alert_service import evaluate_application_alerts
 from ops_copilot.data_sources.prometheus import PrometheusClient
 from ops_copilot.prometheus_anomaly import (
     assess_prometheus_error_rate,
@@ -556,6 +557,28 @@ def assess_application_anomalies(
             "causation or production system health."
         ),
     }
+
+@mcp.tool()
+def evaluate_application_alerts_tool(
+    error_threshold_percent: float | None = 5.0,
+    latency_threshold_ms: float | None = 100.0,
+) -> dict[str, Any]:
+    """Generate read-only alert candidates from real Prometheus metrics.
+
+    Omitted or null thresholds use illustrative development defaults.
+    No notifications are sent and no incidents are created.
+    """
+
+    if error_threshold_percent is None:
+        error_threshold_percent = 5.0
+
+    if latency_threshold_ms is None:
+        latency_threshold_ms = 100.0
+
+    return evaluate_application_alerts(
+        error_threshold_percent=error_threshold_percent,
+        latency_threshold_ms=latency_threshold_ms,
+    )
 
 if __name__ == "__main__":
     mcp.run(transport="stdio")
