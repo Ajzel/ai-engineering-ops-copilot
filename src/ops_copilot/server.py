@@ -508,14 +508,22 @@ def query_prometheus_metrics(expression: str) -> dict[str, Any]:
 
 @mcp.tool()
 def assess_application_anomalies(
-    error_threshold_percent: float = 5.0,
-    latency_threshold_ms: float = 100.0,
+    error_threshold_percent: float | None = 5.0,
+    latency_threshold_ms: float | None = 100.0,
 ) -> dict[str, Any]:
     """Assess real HTTP error rates and p95 latency using Prometheus.
 
     Thresholds are illustrative and must be configured for
     the monitored application's actual requirements.
+
+    Omitted or null thresholds use the development defaults.
     """
+
+    if error_threshold_percent is None:
+        error_threshold_percent = 5.0
+
+    if latency_threshold_ms is None:
+        latency_threshold_ms = 100.0
 
     if (
         not math.isfinite(error_threshold_percent)
