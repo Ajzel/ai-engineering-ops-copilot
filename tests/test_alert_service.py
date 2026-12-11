@@ -222,3 +222,91 @@ def test_valid_threshold_boundaries(
     assert "error" not in result
     assert result["error_rate_assessment"]["threshold_percent"] == error_threshold
     assert result["latency_assessment"]["threshold_ms"] == latency_threshold
+
+
+def test_lifecycle_is_optional(mock_prometheus):
+    mock_prometheus("elevated", "normal")
+
+    result = evaluate_application_alerts()
+
+    assert result["alert_count"] == 1
+    assert result["lifecycle"] is None
+
+
+def test_lifecycle_creates_new_alert(mock_prometheus):
+    mock_prometheus("elevated", "normal")
+
+    result = evaluate_application_alerts(
+        previous_alerts={}
+    )
+
+    lifecycle = result["lifecycle"]
+
+    assert lifecycle["active_count"] == 1
+    assert lifecycle["events"] == [
+        {
+            "alert_id": "anomaly:http_5xx_error_rate",
+            "event": "firing",
+        }
+    ]
+
+
+def test_lifecycle_deduplicates_repeated_alert(mock_prometheus):
+    mock_prometheus("elevated", "normal")
+
+    first = evaluate_application_alerts(
+        previous_alerts={}
+    )
+
+    second = evaluate_application_alerts(
+        previous_alerts=first["lifecycle"]["active_alerts"]
+    )
+
+    assert second["lifecycle"]["active_count"] == 1
+    assert second["lifecycle"]["events"] == [
+        {
+            "alert_id": "anomaly:http_5xx_error_rate",
+            "event": "unchanged",
+        }
+    ]
+
+
+def test_lifecycle_resolves_and_preserves_missing_data(
+    mock_prometheus,
+):
+    mock_prometheus("elevated", "elevated")
+
+    first = evaluate_application_alerts(
+        previous_alerts={}
+    )
+
+    assert first["lifecycle"]["active_count"] == 2
+
+    # Error rate returns to normal, but latency data disappears.
+    mock_prometheus("normal", "insufficient_data")
+
+    second = evaluate_application_alerts(
+        previous_alerts=first["lifecycle"]["active_alerts"]
+    )
+
+    lifecycle = second["lifecycle"]
+
+    assert lifecycle["active_count"] == 1
+    assert (
+        "anomaly:http_p95_latency"
+        in lifecycle["active_alerts"]
+    )
+    assert (
+        "anomaly:http_5xx_error_rate"
+        not in lifecycle["active_alerts"]
+    )
+
+    events = {
+        event["alert_id"]: event["event"]
+        for event in lifecycle["events"]
+    }
+
+    assert events == {
+        "anomaly:http_5xx_error_rate": "resolved",
+        "anomaly:http_p95_latency": "data_unavailable",
+    }

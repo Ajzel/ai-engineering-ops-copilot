@@ -1,6 +1,7 @@
 import math
 from typing import Any
 
+from ops_copilot.alert_lifecycle import reconcile_alerts
 from ops_copilot.alert_detection import generate_anomaly_alerts
 from ops_copilot.prometheus_anomaly import (
     assess_prometheus_error_rate,
@@ -11,7 +12,9 @@ from ops_copilot.prometheus_anomaly import (
 def evaluate_application_alerts(
     error_threshold_percent: float = 5.0,
     latency_threshold_ms: float = 100.0,
+    previous_alerts: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+
     """Evaluate real Prometheus metrics and generate alert candidates.
 
     Does not send notifications, persist alerts, or create incidents.
@@ -48,9 +51,23 @@ def evaluate_application_alerts(
         latency_assessment=latency_assessment,
     )
 
+    lifecycle = None
+
+    if previous_alerts is not None:
+        lifecycle = reconcile_alerts(
+            active_alerts=previous_alerts,
+            new_alerts=alerts,
+            assessment_statuses={
+                "http_5xx_error_rate": error_assessment["status"],
+                "http_p95_latency": latency_assessment["status"],
+            },
+        )
+
+
     return {
         "alerts": alerts,
         "alert_count": len(alerts),
+        "lifecycle": lifecycle,
         "error_rate_assessment": error_assessment,
         "latency_assessment": latency_assessment,
         "data_source": "prometheus",
