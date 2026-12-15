@@ -47,7 +47,7 @@ def test_no_providers_configured(monkeypatch):
     "error",
     [
         "429 Too Many Requests",
-        "402 Payment Required"
+        "402 Payment Required",
         "insufficient credits",
         "rate_limit exceeded",
         "500 Internal Server Error",

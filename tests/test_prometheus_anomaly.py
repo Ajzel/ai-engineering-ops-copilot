@@ -1,12 +1,11 @@
 
-import math
 
 import pytest
 
 from ops_copilot.prometheus_anomaly import (
-    extract_scalar_value,
-    assess_prometheus_latency,
     assess_prometheus_error_rate,
+    assess_prometheus_latency,
+    extract_scalar_value,
 )
 
 

@@ -1,6 +1,6 @@
 
-from ops_copilot.data_sources.base import SyntheticDataSource
 from ops_copilot.data_sources import synthetic
+from ops_copilot.data_sources.base import SyntheticDataSource
 
 
 def test_synthetic_data_source_returns_existing_datasets():

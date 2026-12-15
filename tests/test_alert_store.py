@@ -1,8 +1,8 @@
 import math
-import pytest
 import sqlite3
 
-from unittest.mock import patch
+import pytest
+
 from ops_copilot.alert_store import SQLiteAlertStore
 
 
@@ -122,6 +122,27 @@ def test_initialize_is_idempotent(tmp_path):
     [
         None,
         "invalid",
+    ],
+)
+def test_invalid_alert_type_is_rejected(
+    tmp_path,
+    invalid_alert,
+):
+    store = SQLiteAlertStore(tmp_path / "alerts.db")
+    store.initialize()
+
+    with pytest.raises(
+        TypeError,
+        match="Alert must be a dictionary.",
+    ):
+        store.upsert_alert(invalid_alert)
+
+    assert store.list_alerts() == []
+
+
+@pytest.mark.parametrize(
+    "invalid_alert",
+    [
         {},
         {"alert_id": "", "metric": "http_p95_latency", "status": "firing"},
         {"alert_id": "wrong-id", "metric": "http_p95_latency", "status": "firing"},

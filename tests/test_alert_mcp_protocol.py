@@ -14,29 +14,31 @@ async def invoke_alert_tool(arguments):
         args=["-m", "ops_copilot.server"],
     )
 
-    async with stdio_client(server) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
+    async with (
+        stdio_client(server) as (read, write),
+        ClientSession(read, write) as session,
+    ):
+        await session.initialize()
 
-            tools = await session.list_tools()
-            names = [tool.name for tool in tools.tools]
+        tools = await session.list_tools()
+        names = [tool.name for tool in tools.tools]
 
-            assert "evaluate_application_alerts_tool" in names
+        assert "evaluate_application_alerts_tool" in names
 
-            result = await session.call_tool(
-                "evaluate_application_alerts_tool",
-                arguments=arguments,
-            )
+        result = await session.call_tool(
+            "evaluate_application_alerts_tool",
+            arguments=arguments,
+        )
 
-            assert not result.isError
+        assert not result.isError
 
-            text = next(
-                item.text
-                for item in result.content
-                if item.type == "text"
-            )
+        text = next(
+            item.text
+            for item in result.content
+            if item.type == "text"
+        )
 
-            return json.loads(text)
+        return json.loads(text)
 
 
 @pytest.mark.parametrize(

@@ -1,5 +1,7 @@
 import math
+
 import pytest
+
 from ops_copilot.alert_detection import generate_anomaly_alerts
 
 

@@ -1,4 +1,5 @@
 import math
+
 import pytest
 
 from ops_copilot.alert_service import evaluate_application_alerts

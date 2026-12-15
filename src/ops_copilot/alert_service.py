@@ -1,8 +1,8 @@
 import math
 from typing import Any
 
-from ops_copilot.alert_lifecycle import reconcile_alerts
 from ops_copilot.alert_detection import generate_anomaly_alerts
+from ops_copilot.alert_lifecycle import reconcile_alerts
 from ops_copilot.prometheus_anomaly import (
     assess_prometheus_error_rate,
     assess_prometheus_latency,

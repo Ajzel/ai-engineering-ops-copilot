@@ -13,37 +13,40 @@ async def verify_anomaly_tool():
         args=["-m", "ops_copilot.server"],
     )
 
-    async with stdio_client(server) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
+    async with (
+        stdio_client(server) as (read, write),
+        ClientSession(read, write) as session,
+    ):
+        await session.initialize()
 
-            tools = await session.list_tools()
-            names = [tool.name for tool in tools.tools]
-            assert len(names) == 12
-            assert "assess_application_anomalies" in names
-            assert "evaluate_application_alerts_tool" in names
+        tools = await session.list_tools()
+        names = [tool.name for tool in tools.tools]
 
+        assert len(names) == 12
+        assert "assess_application_anomalies" in names
+        assert "evaluate_application_alerts_tool" in names
 
-            result = await session.call_tool(
-                "assess_application_anomalies",
-                arguments={
-                    "error_threshold_percent": -1,
-                    "latency_threshold_ms": 100,
-                },
-            )
+        result = await session.call_tool(
+            "assess_application_anomalies",
+            arguments={
+                "error_threshold_percent": -1,
+                "latency_threshold_ms": 100,
+            },
+        )
 
-            assert not result.isError
+        assert not result.isError
 
-            text = next(
-                item.text
-                for item in result.content
-                if item.type == "text"
-            )
-            data = json.loads(text)
+        text = next(
+            item.text
+            for item in result.content
+            if item.type == "text"
+        )
 
-            assert data["error"] == "Invalid anomaly thresholds."
-            assert data["data_source"] == "prometheus"
-            assert data["is_simulated"] is False
+        data = json.loads(text)
+
+        assert data["error"] == "Invalid anomaly thresholds."
+        assert data["data_source"] == "prometheus"
+        assert data["is_simulated"] is False
 
 
 def test_anomaly_tool_over_mcp_protocol():
@@ -56,34 +59,36 @@ async def verify_null_thresholds():
         args=["-m", "ops_copilot.server"],
     )
 
-    async with stdio_client(server) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
+    async with (
+        stdio_client(server) as (read, write),
+        ClientSession(read, write) as session,
+    ):
+        await session.initialize()
 
-            result = await session.call_tool(
-                "assess_application_anomalies",
-                arguments={
-                    "error_threshold_percent": None,
-                    "latency_threshold_ms": None,
-                },
-            )
+        result = await session.call_tool(
+            "assess_application_anomalies",
+            arguments={
+                "error_threshold_percent": None,
+                "latency_threshold_ms": None,
+            },
+        )
 
-            assert not result.isError
+        assert not result.isError
 
-            text = next(
-                item.text
-                for item in result.content
-                if item.type == "text"
-            )
+        text = next(
+            item.text
+            for item in result.content
+            if item.type == "text"
+        )
 
-            data = json.loads(text)
+        data = json.loads(text)
 
-            assert "error_rate_assessment" in data
-            assert "latency_assessment" in data
-            assert data["error_rate_assessment"]["threshold_percent"] == 5.0
-            assert data["latency_assessment"]["threshold_ms"] == 100.0
-            assert data["data_source"] == "prometheus"
-            assert data["is_simulated"] is False
+        assert "error_rate_assessment" in data
+        assert "latency_assessment" in data
+        assert data["error_rate_assessment"]["threshold_percent"] == 5.0
+        assert data["latency_assessment"]["threshold_ms"] == 100.0
+        assert data["data_source"] == "prometheus"
+        assert data["is_simulated"] is False
 
 
 def test_anomaly_tool_accepts_null_thresholds_over_mcp():

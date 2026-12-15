@@ -1,10 +1,14 @@
 
+import asyncio
+import os
 import time
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from prometheus_client import Counter, Histogram, make_asgi_app
 
 app = FastAPI(title="AI Engineering Ops Copilot Monitoring Demo")
+
+DEMO_MODE = os.getenv("OPS_COPILOT_DEMO_MODE", "false").lower() == "true"
 
 REQUEST_COUNT = Counter(
     "ops_copilot_http_requests_total",
@@ -24,7 +28,6 @@ async def record_metrics(request: Request, call_next):
     start = time.perf_counter()
     endpoint = request.url.path
 
-    response = None
     status_code = "500"
 
     try:
@@ -34,7 +37,8 @@ async def record_metrics(request: Request, call_next):
     finally:
         duration = time.perf_counter() - start
 
-        if endpoint != "/metrics":
+        # Exclude Prometheus scrape requests from application metrics.
+        if endpoint != "/metrics" and not endpoint.startswith("/metrics/"):
             REQUEST_COUNT.labels(
                 method=request.method,
                 endpoint=endpoint,
@@ -50,6 +54,28 @@ async def record_metrics(request: Request, call_next):
 @app.get("/health")
 def health():
     return {"status": "healthy"}
+
+
+if DEMO_MODE:
+
+    @app.get("/demo/error")
+    async def demo_error():
+        """Generate a controlled HTTP 500 response for testing."""
+        raise HTTPException(
+            status_code=500,
+            detail="Simulated application error",
+        )
+
+    @app.get("/demo/slow")
+    async def demo_slow():
+        """Generate a controlled high-latency response for testing."""
+        await asyncio.sleep(0.5)
+
+        return {
+            "status": "success",
+            "simulated": True,
+            "delay_ms": 500,
+        }
 
 
 app.mount("/metrics", make_asgi_app())

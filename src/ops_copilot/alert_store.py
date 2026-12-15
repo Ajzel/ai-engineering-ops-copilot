@@ -62,7 +62,7 @@ class SQLiteAlertStore:
         """Validate an alert before writing it to SQLite."""
 
         if not isinstance(alert, dict):
-            raise ValueError("Alert must be a dictionary.")
+            raise TypeError("Alert must be a dictionary.")
 
         alert_id = alert.get("alert_id")
         metric = alert.get("metric")

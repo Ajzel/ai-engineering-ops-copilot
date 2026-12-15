@@ -20,41 +20,6 @@ def test_elevated_error_rate():
     assert result["error_percentage"] == 8.0
 
 
-def evaluate_latency(
-    p95_latency_seconds: float | None,
-    threshold_ms: float = 100.0,
-) -> dict:
-    """Evaluate p95 HTTP latency against a configured threshold."""
-
-    if not math.isfinite(threshold_ms) or threshold_ms <= 0:
-        raise ValueError("Latency threshold must be positive and finite.")
-
-    if (
-        p95_latency_seconds is None
-        or not math.isfinite(p95_latency_seconds)
-        or p95_latency_seconds < 0
-    ):
-        return {
-            "status": "insufficient_data",
-            "p95_latency_ms": None,
-            "threshold_ms": threshold_ms,
-            "reason": "Missing or invalid p95 latency measurement.",
-        }
-
-    latency_ms = p95_latency_seconds * 1000
-
-    return {
-        "status": (
-            "elevated"
-            if latency_ms >= threshold_ms
-            else "normal"
-        ),
-        "p95_latency_ms": round(latency_ms, 4),
-        "threshold_ms": threshold_ms,
-        "reason": "Compared observed p95 latency with the configured threshold.",
-    }
-
-
 def test_threshold_boundary():
     result = evaluate_error_rate(100, 5)
 

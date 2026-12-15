@@ -2,11 +2,11 @@
 from typing import Any
 
 from ops_copilot.data_sources.synthetic import (
+    DEPLOYMENTS,
     INCIDENTS,
     LOGS,
     SERVICE_METRICS,
     TRACES,
-    DEPLOYMENTS,
 )
 
 

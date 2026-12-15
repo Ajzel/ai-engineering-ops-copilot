@@ -1,16 +1,17 @@
-﻿import re
-import math
+﻿import math
+import re
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
-from ops_copilot.data_sources.factory import create_data_source
-from ops_copilot.services.correlation import analyze_incident
+
 from ops_copilot.alert_service import evaluate_application_alerts
+from ops_copilot.data_sources.factory import create_data_source
 from ops_copilot.data_sources.prometheus import PrometheusClient
 from ops_copilot.prometheus_anomaly import (
     assess_prometheus_error_rate,
     assess_prometheus_latency,
 )
+from ops_copilot.services.correlation import analyze_incident
 
 mcp = FastMCP("ai-engineering-ops-copilot")
 data_source = create_data_source()

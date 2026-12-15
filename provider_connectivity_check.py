@@ -1,5 +1,6 @@
 
 import os
+
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 from langchain_openai import ChatOpenAI
@@ -35,6 +36,8 @@ providers = [
 
 
 def test_provider(provider):
+    """Check provider connectivity independently of other providers."""
+
     print("\n" + "=" * 55)
     print(f"TESTING: {provider['name']}")
     print(f"MODEL: {provider['model']}")
@@ -68,10 +71,21 @@ def test_provider(provider):
         print("STATUS: SUCCESS")
         print("RESPONSE:", response.content)
 
-    except Exception as exc:
+    # Diagnostic boundary: isolate provider failures so that
+    # an unexpected SDK exception cannot interrupt other checks.
+    except Exception as exc:  # noqa: BLE001
         print("STATUS: FAILED")
         print("ERROR:", type(exc).__name__)
-        print("DETAILS:", str(exc)[:1200])
+
+        details = str(exc)
+
+        # Redact configured API keys before displaying diagnostics.
+        for configured_provider in providers:
+            key = configured_provider.get("key")
+            if key:
+                details = details.replace(key, "[REDACTED]")
+
+        print("DETAILS:", details[:1200])
 
 
 if __name__ == "__main__":
